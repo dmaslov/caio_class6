@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Company Enrichment</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f7f7f8;
+    --card: #ffffff;
+    --border: #dcdfe4;
+    --text: #1b1e24;
+    --muted: #676d78;
+    --accent: #3b5bdb;
+    --accent-contrast: #ffffff;
+    --ok: #1e8e5a;
+    --warn-bg: #fff6e6;
+    --warn-border: #e8b13a;
+    --warn-text: #8a5a00;
+    --log-bg: #101216;
+    --log-text: #d7dae0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161a;
+      --card: #1d2026;
+      --border: #33373f;
+      --text: #e7e9ee;
+      --muted: #9aa0ab;
+      --accent: #5b7cf0;
+      --accent-contrast: #0c0e12;
+      --ok: #4fd39a;
+      --warn-bg: #2a2210;
+      --warn-border: #8a6a1c;
+      --warn-text: #f0c356;
+      --log-bg: #0a0b0d;
+      --log-text: #c7cbd3;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2rem 1rem 4rem;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+  }
+  main {
+    width: 100%;
+    max-width: 760px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  h1 {
+    font-size: 1.5rem;
+    margin: 0 0 .25rem;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: .9rem;
+    margin: 0;
+  }
+  section.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+  }
+  h2 {
+    font-size: 1rem;
+    margin: 0 0 .9rem;
+  }
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 1.75rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    color: var(--muted);
+    transition: border-color .15s, background .15s;
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+  .dropzone strong { color: var(--text); }
+  .dropzone .filename {
+    margin-top: .5rem;
+    font-size: .85rem;
+    color: var(--ok);
+    word-break: break-all;
+  }
+  .or-divider {
+    text-align: center;
+    color: var(--muted);
+    font-size: .8rem;
+    margin: .75rem 0;
+  }
+  textarea {
+    width: 100%;
+    min-height: 110px;
+    resize: vertical;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .6rem .75rem;
+    font-family: inherit;
+    font-size: .9rem;
+  }
+  label {
+    display: block;
+    font-size: .85rem;
+    font-weight: 600;
+    margin-bottom: .35rem;
+  }
+  .field { margin-bottom: 1rem; }
+  .field:last-child { margin-bottom: 0; }
+  input[type="password"], input[type="text"], select {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .55rem .7rem;
+    font-size: .9rem;
+    font-family: inherit;
+  }
+  .hint {
+    font-size: .78rem;
+    color: var(--muted);
+    margin-top: .35rem;
+  }
+  .hint.warn { color: var(--warn-text); }
+  .row {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .row .field { flex: 1 1 200px; }
+  button.primary {
+    background: var(--accent);
+    color: var(--accent-contrast);
+    border: none;
+    border-radius: 8px;
+    padding: .65rem 1.4rem;
+    font-size: .95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.primary:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+  }
+  button.secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: .65rem 1.4rem;
+    font-size: .95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .error-message {
+    color: #c0392b;
+    font-size: .85rem;
+    margin-top: .5rem;
+  }
+  #progress-section, #review-section { display: none; }
+  .progress-bar-outer {
+    height: 10px;
+    border-radius: 6px;
+    background: var(--border);
+    overflow: hidden;
+    margin-bottom: .5rem;
+  }
+  .progress-bar-inner {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width .2s;
+  }
+  .progress-label {
+    font-size: .8rem;
+    color: var(--muted);
+    margin-bottom: .75rem;
+  }
+  #log {
+    background: var(--log-bg);
+    color: var(--log-text);
+    border-radius: 8px;
+    padding: .75rem .9rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .78rem;
+    max-height: 220px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  #log .ok { color: #7ee0ad; }
+  #log .bad { color: #f2a65a; }
+  #log .info { color: #8fb2ff; font-style: italic; }
+  .review-card {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-radius: 8px;
+    padding: .75rem 1rem;
+    margin-bottom: .75rem;
+  }
+  .review-card:last-child { margin-bottom: 0; }
+  .review-card .name {
+    font-weight: 700;
+    margin-bottom: .3rem;
+  }
+  .review-card .issue {
+    font-size: .85rem;
+    color: var(--warn-text);
+    margin-bottom: .4rem;
+  }
+  .review-card .issue b { font-weight: 700; }
+  .review-card .found {
+    font-size: .78rem;
+    color: var(--muted);
+  }
+  #download-section { display: none; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Company Enrichment</h1>
+    <p class="subtitle">Look up headquarters location, phone number and website for a list of companies, right in this browser.</p>
+  </header>
+
+  <section class="card" id="input-card">
+    <h2>1. Company list</h2>
+    <div class="dropzone" id="dropzone" tabindex="0">
+      <strong>Drag &amp; drop a CSV here</strong>, or click to browse
+      <div class="filename" id="dropzone-filename"></div>
+    </div>
+    <input type="file" id="file-input" accept=".csv,text/csv" hidden>
+    <div class="or-divider">— or paste company names, one per line —</div>
+    <textarea id="company-textarea" placeholder="Patagonia&#10;The North Face&#10;REI Co-op"></textarea>
+    <div class="error-message" id="input-error"></div>
+  </section>
+
+  <section class="card" id="config-card">
+    <h2>2. API key &amp; settings</h2>
+    <div class="field">
+      <label for="api-key">Anthropic API key</label>
+      <input type="password" id="api-key" placeholder="sk-ant-...">
+      <div class="hint warn">⚠ Stays in this browser tab only — never saved to disk. It is sent solely to api.anthropic.com, but it is visible in your browser's network/devtools panel for the life of this page.</div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="model-select">Model</label>
+        <select id="model-select">
+          <option value="claude-sonnet-5" selected>Claude Sonnet 5 (recommended)</option>
+          <option value="claude-opus-5">Claude Opus 5 (highest quality, slower/costlier)</option>
+          <option value="claude-haiku-4-5">Claude Haiku 4.5 (fastest/cheapest)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="filename-input">Output file name</label>
+        <input type="text" id="filename-input" value="enriched-companies.csv">
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <button class="primary" id="start-btn">Start enrichment</button>
+  </section>
+
+  <section class="card" id="progress-section">
+    <h2>Progress</h2>
+    <div class="progress-bar-outer"><div class="progress-bar-inner" id="progress-bar"></div></div>
+    <div class="progress-label" id="progress-label">0 / 0</div>
+    <div id="log"></div>
+  </section>
+
+  <section class="card" id="review-section">
+    <h2 id="review-heading">Needs review</h2>
+    <div id="review-list"></div>
+  </section>
+
+  <section class="card" id="download-section">
+    <p id="download-summary" class="hint" style="margin-bottom:.75rem"></p>
+    <button class="secondary" id="download-btn">Download CSV</button>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var dropzone = document.getElementById("dropzone");
+  var dropzoneFilename = document.getElementById("dropzone-filename");
+  var fileInput = document.getElementById("file-input");
+  var textarea = document.getElementById("company-textarea");
+  var inputError = document.getElementById("input-error");
+  var apiKeyInput = document.getElementById("api-key");
+  var modelSelect = document.getElementById("model-select");
+  var filenameInput = document.getElementById("filename-input");
+  var startBtn = document.getElementById("start-btn");
+  var progressSection = document.getElementById("progress-section");
+  var progressBar = document.getElementById("progress-bar");
+  var progressLabel = document.getElementById("progress-label");
+  var logEl = document.getElementById("log");
+  var reviewSection = document.getElementById("review-section");
+  var reviewHeading = document.getElementById("review-heading");
+  var reviewList = document.getElementById("review-list");
+  var downloadSection = document.getElementById("download-section");
+  var downloadSummary = document.getElementById("download-summary");
+  var downloadBtn = document.getElementById("download-btn");
+
+  var csvCompanyNames = null; // set when a valid CSV has been loaded
+  var results = [];
+
+  var ENRICHMENT_SCHEMA = {
+    type: "object",
+    properties: {
+      location: { type: "string" },
+      phone_number: { type: "string" },
+      website: { type: "string" },
+      is_valid: { type: "boolean" },
+      validation_details: { type: "string" }
+    },
+    required: ["location", "phone_number", "website", "is_valid", "validation_details"],
+    additionalProperties: false
+  };
+
+  // ---------- CSV drop / browse ----------
+
+  dropzone.addEventListener("click", function () { fileInput.click(); });
+  dropzone.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+  });
+  dropzone.addEventListener("dragover", function (e) {
+    e.preventDefault();
+    dropzone.classList.add("dragover");
+  });
+  dropzone.addEventListener("dragleave", function () {
+    dropzone.classList.remove("dragover");
+  });
+  dropzone.addEventListener("drop", function (e) {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+    if (e.dataTransfer.files && e.dataTransfer.files.length) {
+      handleFile(e.dataTransfer.files[0]);
+    }
+  });
+  fileInput.addEventListener("change", function () {
+    if (fileInput.files && fileInput.files.length) {
+      handleFile(fileInput.files[0]);
+    }
+  });
+
+  function handleFile(file) {
+    inputError.textContent = "";
+    var reader = new FileReader();
+    reader.onload = function () {
+      var names = parseCsv(String(reader.result));
+      if (!names) {
+        csvCompanyNames = null;
+        dropzoneFilename.textContent = "";
+        inputError.textContent = "This doesn't look like a valid CSV — expected a company_name column with at least one row of data.";
+        return;
+      }
+      csvCompanyNames = names;
+      dropzoneFilename.textContent = file.name + " — " + names.length + " companies loaded";
+    };
+    reader.onerror = function () {
+      csvCompanyNames = null;
+      inputError.textContent = "Could not read that file.";
+    };
+    reader.readAsText(file);
+  }
+
+  function splitCsvLine(line) {
+    // Minimal CSV cell split: handles a simple quoted first cell, otherwise plain comma split.
+    var first = line.split(",")[0] || "";
+    first = first.trim();
+    if (first.length >= 2 && first[0] === '"' && first[first.length - 1] === '"') {
+      first = first.slice(1, -1).trim();
+    }
+    return first;
+  }
+
+  function parseCsv(text) {
+    var lines = text.split(/\r?\n/).filter(function (l) { return l.trim().length > 0; });
+    if (lines.length === 0) return null;
+
+    var startIndex = 0;
+    var firstCell = splitCsvLine(lines[0]).toLowerCase();
+    if (firstCell === "company_name" || firstCell === "company name" || firstCell === "name") {
+      startIndex = 1;
+    }
+    var names = [];
+    for (var i = startIndex; i < lines.length; i++) {
+      var name = splitCsvLine(lines[i]);
+      if (name) names.push(name);
+    }
+    return names.length ? names : null;
+  }
+
+  // ---------- Company list resolution ----------
+
+  function getCompanyNames() {
+    if (csvCompanyNames && csvCompanyNames.length) return csvCompanyNames;
+    var lines = textarea.value.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    return lines;
+  }
+
+  // ---------- API call ----------
+
+  function webSearchToolFor(model) {
+    if (model === "claude-haiku-4-5") {
+      return { type: "web_search_20250305", name: "web_search", max_uses: 5 };
+    }
+    return { type: "web_search_20260209", name: "web_search", max_uses: 5 };
+  }
+
+  function buildPrompt(companyName) {
+    return (
+      'For the company "' + companyName + '", use web search to find:\n' +
+      "- location: headquarters formatted as \"City, State, Country\" (omit the state/region if the country has no such subdivision)\n" +
+      "- phone_number: the main headquarters phone number, including the country code with a leading \"+\". If several numbers exist, prefer the main corporate line, then a toll-free line, then just the first one found.\n" +
+      "- website: the official company website, including \"https://\"\n" +
+      "- is_valid: true only if you are confident this is a real, correctly identified company and the data above is accurate and internally consistent (e.g. the phone country code matches the country in location). Set it to false if you have any doubt — for example if the given name looks misspelled or ambiguous, if sources conflict, or if a field could not be verified with confidence.\n" +
+      "- validation_details: if is_valid is true, respond with exactly \"-\". If is_valid is false, briefly explain what is uncertain (e.g. a likely misspelling and the closest real company name, or which field could not be verified).\n\n" +
+      'If "' + companyName + '" looks like a misspelling or a slightly wrong name, search for the most likely real company it refers to and report that company\'s data, but still set is_valid to false and explain the discrepancy in validation_details.\n\n' +
+      "Respond with only the structured result."
+    );
+  }
+
+  function extractJsonFromResponse(data) {
+    var content = data && data.content;
+    var stopReason = data && data.stop_reason;
+    if (stopReason === "max_tokens") {
+      throw new Error("response was cut off before finishing (stop_reason: max_tokens) — try raising max_tokens");
+    }
+    if (stopReason === "refusal") {
+      throw new Error("model declined this request (stop_reason: refusal)");
+    }
+    if (!Array.isArray(content)) throw new Error("no content in response (stop_reason: " + stopReason + ")");
+    var textBlock = null;
+    for (var i = 0; i < content.length; i++) {
+      if (content[i].type === "text") textBlock = content[i];
+    }
+    if (!textBlock) throw new Error("no text block in response (stop_reason: " + stopReason + ")");
+    try {
+      return JSON.parse(textBlock.text);
+    } catch (e) {
+      throw new Error("could not parse JSON from response (stop_reason: " + stopReason + "): " + e.message);
+    }
+  }
+
+  function callClaude(apiKey, model, companyName) {
+    var body = {
+      model: model,
+      max_tokens: 4096,
+      output_config: {
+        effort: "low",
+        format: { type: "json_schema", schema: ENRICHMENT_SCHEMA }
+      },
+      tools: [webSearchToolFor(model)],
+      messages: [{ role: "user", content: buildPrompt(companyName) }]
+    };
+
+    return fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true"
+      },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (t) {
+          throw new Error("HTTP " + res.status + ": " + t.slice(0, 200));
+        });
+      }
+      return res.json();
+    }).then(extractJsonFromResponse);
+  }
+
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function enrichCompany(apiKey, model, companyName) {
+    return callClaude(apiKey, model, companyName).catch(function (err) {
+      var is429 = /HTTP 429/.test(err.message);
+      if (is429) {
+        return sleep(2000).then(function () { return callClaude(apiKey, model, companyName); });
+      }
+      throw err;
+    }).catch(function (err) {
+      return {
+        location: "-",
+        phone_number: "-",
+        website: "-",
+        is_valid: false,
+        validation_details: "Lookup failed: " + err.message
+      };
+    });
+  }
+
+  // ---------- UI helpers ----------
+
+  function logLine(text, ok) {
+    var span = document.createElement("div");
+    span.className = ok ? "ok" : "bad";
+    span.textContent = (ok ? "✓ " : "✗ ") + text;
+    logEl.appendChild(span);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function logInfo(text) {
+    var span = document.createElement("div");
+    span.className = "info";
+    span.textContent = "▶ " + text;
+    logEl.appendChild(span);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  // "Started" counts as an extra step 0, so the bar visibly moves the
+  // instant Start is clicked instead of sitting at 0% until the first
+  // company (which can take many seconds) finishes.
+  function setProgress(done, total) {
+    var totalSteps = total + 1;
+    var stepsDone = done + 1;
+    var pct = totalSteps ? Math.round((stepsDone / totalSteps) * 100) : 0;
+    progressBar.style.width = pct + "%";
+    progressLabel.textContent = done === 0 ? "Starting… (0 / " + total + ")" : done + " / " + total;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function renderReview(invalidRows) {
+    reviewList.innerHTML = "";
+    if (!invalidRows.length) {
+      reviewSection.style.display = "none";
+      return;
+    }
+    reviewHeading.textContent = "⚠ Needs review (" + invalidRows.length + ")";
+    invalidRows.forEach(function (row) {
+      var card = document.createElement("div");
+      card.className = "review-card";
+      card.innerHTML =
+        '<div class="name">' + escapeHtml(row.company_name) + "</div>" +
+        '<div class="issue"><b>Issue:</b> ' + escapeHtml(row.validation_details) + "</div>" +
+        '<div class="found">Best guess: ' + escapeHtml(row.location) + " · " +
+          escapeHtml(row.phone_number) + " · " + escapeHtml(row.website) + "</div>";
+      reviewList.appendChild(card);
+    });
+    reviewSection.style.display = "block";
+  }
+
+  function sanitizeField(v) {
+    return String(v == null ? "-" : v).replace(/;/g, "-").replace(/[\r\n]+/g, " ").trim() || "-";
+  }
+
+  function buildCsv(rows) {
+    var header = "company_name;location;phone_number;website;is_valid;validation_details";
+    var lines = [header];
+    rows.forEach(function (r) {
+      lines.push([
+        sanitizeField(r.company_name),
+        sanitizeField(r.location),
+        sanitizeField(r.phone_number),
+        sanitizeField(r.website),
+        r.is_valid ? "true" : "false",
+        sanitizeField(r.validation_details)
+      ].join(";"));
+    });
+    return lines.join("\n") + "\n";
+  }
+
+  function triggerDownload(csvText, filename) {
+    var blob = new Blob([csvText], { type: "text/csv;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  // ---------- Main run ----------
+
+  startBtn.addEventListener("click", function () {
+    inputError.textContent = "";
+
+    var companyNames = getCompanyNames();
+    var apiKey = apiKeyInput.value.trim();
+    var model = modelSelect.value;
+    var filename = filenameInput.value.trim() || "enriched-companies.csv";
+    if (!/\.csv$/i.test(filename)) filename += ".csv";
+
+    if (!companyNames.length) {
+      inputError.textContent = "Add at least one company — drop a CSV or paste names into the text box.";
+      return;
+    }
+    if (!apiKey) {
+      inputError.textContent = "Enter your Anthropic API key.";
+      return;
+    }
+
+    startBtn.disabled = true;
+    logEl.textContent = "";
+    results = [];
+    progressSection.style.display = "block";
+    downloadSection.style.display = "none";
+    reviewSection.style.display = "none";
+    setProgress(0, companyNames.length);
+    logInfo("Starting — looking up " + companyNames.length + " companies. Each one can take up to a minute (web search + reasoning) — the bar above will move as they finish.");
+
+    runBatch(companyNames, apiKey, model, filename).catch(function (err) {
+      startBtn.disabled = false;
+      logLine("Batch stopped unexpectedly: " + err.message, false);
+    });
+  });
+
+  function runBatch(companyNames, apiKey, model, filename) {
+    var i = 0;
+    function next() {
+      if (i >= companyNames.length) return finish(filename);
+      var name = companyNames[i];
+      return enrichCompany(apiKey, model, name).then(function (data) {
+        var row = Object.assign({ company_name: name }, data);
+        results.push(row);
+        logLine(name + (row.is_valid ? " — done" : " — flagged for review"), row.is_valid);
+        i++;
+        setProgress(i, companyNames.length);
+        return next();
+      });
+    }
+    return next();
+  }
+
+  function finish(filename) {
+    startBtn.disabled = false;
+    var invalidRows = results.filter(function (r) { return !r.is_valid; });
+    renderReview(invalidRows);
+
+    var csvText = buildCsv(results);
+    downloadSummary.textContent =
+      results.length + " companies processed — " +
+      (results.length - invalidRows.length) + " valid, " +
+      invalidRows.length + " flagged for review.";
+    downloadSection.style.display = "block";
+    downloadBtn.onclick = function () { triggerDownload(csvText, filename); };
+  }
+})();
+</script>
+</body>
+</html>
