@@ -4,6 +4,7 @@
 The tool works only with Anthropic models via your API key.
 
 ## How To
+* Open `index.html` file in the browser
 * Upload a CSV file containing company names to be enriched, or paste company names, one per line.
   <img width="781" height="350" alt="image" src="https://github.com/user-attachments/assets/81af69be-9f9e-4744-bda3-ff1c45fb89a2" />
 
